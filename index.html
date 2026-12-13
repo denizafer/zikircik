@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zikircikcik</title>
+<meta name="claude:search" content="Sesli zikir sayacı: mikrofon her zikri ses dalgası olarak algılayıp otomatik sayar. Büyük halka sayaç, hedef seçimi, hassasiyet ve ara süresi ayarı, ekranda dolaşan hayvanlar ve zıplayan yunus. Zikirmatik, tesbih sayacı.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+/* VOICE everyday, sıcak ve sakin
+   IDEA bahçede bir tesbih: büyük halka sayaç, çevresinde dolaşan hayvanlar
+   PICTURE dolan halka + altında yeşil çayır ve deniz şeridi
+   COLOUR çayır yeşili zemin, koyu yeşil mürekkep, altın vurgu, deniz mavisi
+   TYPE Baloo 2
+   LAYOUT tek ekran: başlık, halka, mikrofon düğmesi, ayarlar, en altta sahne */
+:root{color-scheme:light dark;
+--bg:light-dark(#F3F7EC,#0F1A14);--card:light-dark(#FFFFFF,#18261E);--ink:light-dark(#173A26,#E6F2EA);
+--muted:light-dark(#5C7465,#9DB5A6);--line:light-dark(#D6E3D0,#2A3D31);--green:light-dark(#2E8B4E,#5FC985);
+--gold:light-dark(#C98A12,#F2B84B);--sea:light-dark(#3A8FC9,#3C7FB0);--grass:light-dark(#A9D88B,#284A33);--red:#D9443A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+.wrap{flex:1;width:100%;max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.target{display:flex;gap:4px}
+.target button{border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Baloo 2";border-radius:999px;padding:4px 12px;min-height:36px;cursor:pointer}
+.target button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.ringbox{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ringbox svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringbox circle{fill:none;stroke-width:16}
+.track{stroke:var(--line)}.prog{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset .25s}
+.halo{stroke:var(--gold);stroke-width:4!important;opacity:.0;transition:opacity .08s}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.num{font-size:clamp(64px,22vw,96px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);font-size:15px}
+.tour{color:var(--gold);font-weight:700;font-size:15px;min-height:22px}
+.mic{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px}
+.micbtn{flex:none;width:64px;height:64px;border-radius:50%;border:0;background:var(--green);color:#fff;cursor:pointer;display:grid;place-items:center}
+.micbtn.on{background:var(--red)}
+.micbtn svg{width:28px;height:28px}
+.micinfo{flex:1;display:flex;flex-direction:column;gap:6px}
+.micinfo b{font-size:17px}
+.meter{position:relative;height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green);border-radius:999px}
+.meter u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--gold)}
+.meter.voice i{background:var(--gold)}
+.small{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:8px}
+.row button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px "Baloo 2";border-radius:12px;min-height:44px;cursor:pointer}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+summary{cursor:pointer;font-weight:700}
+label{display:flex;flex-direction:column;gap:2px;margin-top:10px;font-size:15px}
+label span{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--green);height:32px}
+.note{font-size:13px;color:var(--muted);margin:8px 0 2px}
+.err{color:var(--red);font-size:14px}
+.scene{position:relative;height:120px;flex:none;overflow:hidden;background:linear-gradient(var(--bg) 0 30%,var(--grass) 30% 72%,var(--sea) 72%)}
+.a{position:absolute;bottom:34px;width:46px;height:40px;animation:walk linear infinite}
+.a svg{width:100%;height:100%}
+.fly{bottom:auto;top:6px;animation-name:flyx}
+.fly svg{animation:bob 1.6s ease-in-out infinite}
+.dol{position:absolute;bottom:2px;left:62%;width:54px;height:34px;opacity:0}
+.dol.jump{animation:jump 1.4s ease-out}
+@keyframes walk{from{transform:translateX(-60px)}to{transform:translateX(calc(100vw + 60px))}}
+@keyframes flyx{from{transform:translateX(calc(100vw + 60px)) scaleX(-1)}to{transform:translateX(-60px) scaleX(-1)}}
+@keyframes bob{50%{transform:translateY(8px)}}
+@keyframes jump{0%{opacity:1;transform:translate(0,30px) rotate(40deg)}50%{transform:translate(40px,-60px) rotate(-10deg)}100%{opacity:1;transform:translate(80px,30px) rotate(-60deg)}}
+@media(prefers-reduced-motion:reduce){.a,.fly svg{animation:none}.a{left:10%}.dol.jump{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Zikircikcik</h1>
+    <div class="target" id="targets"></div>
+  </header>
+
+  <div class="ringbox" id="ring" role="button" aria-label="Elle bir sayı ekle">
+    <svg viewBox="0 0 200 200"><circle class="halo" id="halo" cx="100" cy="100" r="96"/><circle class="track" cx="100" cy="100" r="84"/><circle class="prog" id="prog" cx="100" cy="100" r="84"/></svg>
+    <div class="center"><div class="num" id="num">0</div><div class="sub" id="of">/ 33</div><div class="tour" id="tour"></div></div>
+  </div>
+
+  <div class="mic">
+    <button class="micbtn" id="micbtn" aria-label="Sesli saymayı başlat">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.9V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.6a6 6 0 0 0 5-5.9Z"/></svg>
+    </button>
+    <div class="micinfo">
+      <b id="mstate">Sesli say</b>
+      <div class="meter" id="meter"><i id="lvl"></i><u id="thr"></u></div>
+      <div class="small" id="mhint">Düğmeye basın, zikre başlayın. Halkaya dokunmak da +1 sayar.</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="minus">−1</button>
+    <button id="reset">Sıfırla</button>
+  </div>
+
+  <details>
+    <summary>Ayarlar</summary>
+    <label><span>Hassasiyet <b id="sensV"></b></span><input type="range" id="sens" min="4" max="24" step="1"></label>
+    <div class="note">Yanlışlıkla fazla sayıyorsa sola, bazı zikirleri kaçırıyorsa sağa çekin.</div>
+    <label><span>Zikirler arası sessizlik <b id="gapV"></b></span><input type="range" id="gap" min="120" max="900" step="20"></label>
+    <div class="note">Bir zikri ikiye bölüp iki sayıyorsa sağa, hızlı zikirlerde birleştirip az sayıyorsa sola çekin.</div>
+    <label><span>En kısa zikir <b id="minV"></b></span><input type="range" id="minlen" min="100" max="800" step="20"></label>
+    <div class="note">Öksürük, tık gibi kısa sesleri saymaması için.</div>
+  </details>
+  <div class="err" id="err" hidden></div>
+</div>
+
+<div class="scene" id="scene" aria-hidden="true"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('zc_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('zc_'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- sayaç ---------- */
+let count=store.get('count',0), target=store.get('target',33);
+const TARGETS=[33,99,100,1000];
+const C=2*Math.PI*84; $('prog').style.strokeDasharray=C;
+$('targets').innerHTML=TARGETS.map(t=>`<button data-t="${t}">${t}</button>`).join('');
+$('targets').onclick=e=>{const t=+e.target.dataset.t;if(!t)return;target=t;store.set('target',t);render()};
+function render(){
+  const inTour=count%target, tours=Math.floor(count/target);
+  const shown=(inTour===0&&count>0)?target:inTour;
+  $('num').textContent=shown;$('of').textContent='/ '+target;
+  $('tour').textContent=tours>0?`${tours}. tur tamam · toplam ${count}`:'';
+  $('prog').style.strokeDashoffset=C*(1-shown/target);
+  document.querySelectorAll('#targets button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===target));
+}
+function add(n){
+  count=Math.max(0,count+n);store.set('count',count);render();
+  if(n>0){try{navigator.vibrate&&navigator.vibrate(count%target===0?[80,60,80]:25)}catch(e){}
+    $('halo').style.opacity=1;setTimeout(()=>$('halo').style.opacity=0,140);
+    if(count%target===0||count%33===0)jumpDolphin();}
+}
+$('ring').onclick=()=>add(1);
+$('minus').onclick=()=>add(-1);
+let resetArm=0;
+$('reset').onclick=()=>{if(Date.now()-resetArm<2500){count=0;store.set('count',0);render();$('reset').textContent='Sıfırla'}else{resetArm=Date.now();$('reset').textContent='Emin misiniz? Tekrar basın';setTimeout(()=>$('reset').textContent='Sıfırla',2500)}};
+
+/* ---------- ayarlar ---------- */
+const cfg={sens:store.get('sens',12),gap:store.get('gap',320),minlen:store.get('minlen',260)};
+function bindRange(id,unit){const el=$(id);el.value=cfg[id];const out=()=>{$(id==='minlen'?'minV':id+'V').textContent=cfg[id]+unit};out();el.oninput=()=>{cfg[id]=+el.value;store.set(id,cfg[id]);out()}}
+bindRange('sens',' dB');bindRange('gap',' ms');bindRange('minlen',' ms');
+
+/* ---------- ses darbesi algılama ----------
+   Her karede mikrofon sesinin gücünü (dB) ölçer.
+   Gürültü tabanı sessizken yavaşça öğrenilir.
+   Ses tabanın "hassasiyet" kadar üstüne çıkınca zikir başlar;
+   "ara süresi" boyunca sessiz kalınca zikir biter ve +1 sayılır. */
+let ctx,stream,an,buf,raf,wake,on=false;
+let floor=-60, inVoice=false, vStart=0, lastLoud=0;
+async function start(){
+  $('err').hidden=true;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
+  }catch(e){showErr('Mikrofona izin verilmedi. Tarayıcının adres çubuğundaki kilit simgesinden mikrofon iznini açın.');return}
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const src=ctx.createMediaStreamSource(stream);
+  an=ctx.createAnalyser();an.fftSize=1024;buf=new Float32Array(an.fftSize);
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=120; // uğultuyu at
+  src.connect(hp);hp.connect(an);
+  on=true;inVoice=false;floor=-60;
+  $('micbtn').classList.add('on');$('micbtn').setAttribute('aria-label','Sesli saymayı durdur');
+  $('mstate').textContent='Dinliyorum…';$('mhint').textContent='İlk 2 saniye sessiz kalın, ortam sesini öğreneyim.';
+  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  t0=performance.now();loop();
+}
+let t0=0;
+function stop(){
+  on=false;cancelAnimationFrame(raf);
+  try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}
+  try{ctx&&ctx.close()}catch(e){}
+  try{wake&&wake.release()}catch(e){}
+  $('micbtn').classList.remove('on');$('micbtn').setAttribute('aria-label','Sesli saymayı başlat');
+  $('mstate').textContent='Sesli say';$('mhint').textContent='Düğmeye basın, zikre başlayın. Halkaya dokunmak da +1 sayar.';
+  $('lvl').style.width=0;$('meter').classList.remove('voice');
+}
+function loop(){
+  raf=requestAnimationFrame(loop);
+  an.getFloatTimeDomainData(buf);
+  let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];
+  const db=10*Math.log10(s/buf.length+1e-10);
+  const now=performance.now(), learning=now-t0<2000;
+  const onT=floor+cfg.sens, offT=onT-4;
+  if(!inVoice){ // gürültü tabanını sadece sessizken güncelle
+    floor+= (db-floor)*(learning?0.08:(db<floor?0.05:0.003));
+    floor=Math.max(-90,Math.min(floor,-25));
+  }
+  if(!learning){
+    if(db>onT){ if(!inVoice){inVoice=true;vStart=now} lastLoud=now }
+    else if(inVoice && db<offT && now-lastLoud>cfg.gap){
+      inVoice=false;
+      const len=lastLoud-vStart;
+      if(len>=cfg.minlen)add(1);
+    } else if(inVoice && db>=offT){ lastLoud=now }
+    if(t0&&now-t0<2100)$('mhint').textContent='Hazır. Zikre başlayabilirsiniz.';
+  }
+  // ölçek: -80..-10 dB
+  const p=v=>Math.max(0,Math.min(100,(v+80)/70*100));
+  $('lvl').style.width=p(db)+'%';$('thr').style.left=p(onT)+'%';
+  $('meter').classList.toggle('voice',inVoice);
+}
+$('micbtn').onclick=()=>on?stop():start();
+document.addEventListener('visibilitychange',async()=>{if(on&&document.visibilityState==='visible'){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
+function showErr(m){$('err').textContent=m;$('err').hidden=false}
+if(!navigator.mediaDevices?.getUserMedia){$('micbtn').disabled=true;showErr('Bu tarayıcı mikrofonu desteklemiyor. Sayfa https ile açılmalı (Netlify bunu sağlar).')}
+
+/* ---------- sahne: dolaşan hayvanlar, zıplayan yunus ---------- */
+const A={
+ inek:'<svg viewBox="0 0 60 50"><ellipse cx="28" cy="24" rx="20" ry="12" fill="#fff" stroke="#333" stroke-width="2"/><circle cx="20" cy="22" r="4" fill="#333"/><circle cx="34" cy="28" r="3" fill="#333"/><rect x="12" y="32" width="4" height="12" fill="#333"/><rect x="38" y="32" width="4" height="12" fill="#333"/><ellipse cx="51" cy="18" rx="7" ry="6" fill="#fff" stroke="#333" stroke-width="2"/><ellipse cx="55" cy="21" rx="4" ry="3" fill="#F2A7B0"/><path d="M48 12l-2-5M53 12l2-5" stroke="#333" stroke-width="2"/></svg>',
+ koyun:'<svg viewBox="0 0 60 50"><g fill="#F7F4EC" stroke="#999" stroke-width="1.5"><circle cx="18" cy="24" r="9"/><circle cx="28" cy="20" r="10"/><circle cx="38" cy="24" r="9"/><circle cx="28" cy="29" r="9"/></g><rect x="18" y="33" width="3" height="11" fill="#333"/><rect x="34" y="33" width="3" height="11" fill="#333"/><ellipse cx="49" cy="22" rx="6" ry="7" fill="#333"/><circle cx="51" cy="20" r="1.2" fill="#fff"/></svg>',
+ ceylan:'<svg viewBox="0 0 60 50"><ellipse cx="26" cy="24" rx="16" ry="8" fill="#C98A4A"/><ellipse cx="26" cy="28" rx="12" ry="4" fill="#F3E3C8"/><path d="M14 30l-3 15M20 30l0 15M32 30l2 15M38 28l4 16" stroke="#8A5A2B" stroke-width="2.5"/><path d="M38 20l8-10" stroke="#C98A4A" stroke-width="6" stroke-linecap="round"/><ellipse cx="49" cy="9" rx="5" ry="4" fill="#C98A4A"/><path d="M47 6q-2-6 1-9M51 6q1-6 5-8" stroke="#5A3A1A" stroke-width="1.6" fill="none"/></svg>',
+ kus:'<svg viewBox="0 0 60 50"><ellipse cx="28" cy="26" rx="12" ry="9" fill="#3A8FC9"/><circle cx="40" cy="20" r="6" fill="#3A8FC9"/><path d="M45 20l6 2-6 2z" fill="#F2B84B"/><circle cx="41" cy="18" r="1.4" fill="#fff"/><path d="M22 22q8-16 18-6" fill="#2A6F9E"/></svg>',
+ kelebek:'<svg viewBox="0 0 60 50"><ellipse cx="20" cy="18" rx="12" ry="10" fill="#F28C38"/><ellipse cx="40" cy="18" rx="12" ry="10" fill="#F28C38"/><ellipse cx="22" cy="34" rx="8" ry="7" fill="#F2B84B"/><ellipse cx="38" cy="34" rx="8" ry="7" fill="#F2B84B"/><rect x="28.5" y="12" width="3" height="28" rx="1.5" fill="#333"/></svg>',
+ ari:'<svg viewBox="0 0 60 50"><ellipse cx="24" cy="16" rx="9" ry="7" fill="#DDEFFF" opacity=".9"/><ellipse cx="34" cy="14" rx="9" ry="7" fill="#DDEFFF" opacity=".9"/><ellipse cx="30" cy="28" rx="14" ry="9" fill="#F2B84B"/><path d="M24 20v16M30 19v18M36 20v16" stroke="#333" stroke-width="3"/><circle cx="44" cy="27" r="5" fill="#333"/></svg>'
+};
+const walkers=[['inek',38,0],['koyun',30,-9],['ceylan',22,-4],['koyun',30,-20]];
+const flyers=[['kus',18,0,6],['kelebek',26,-8,40],['ari',20,-14,22]];
+$('scene').innerHTML=walkers.map(([k,d,del])=>`<div class="a" style="animation-duration:${d}s;animation-delay:${del}s">${A[k]}</div>`).join('')
+ +flyers.map(([k,d,del,top])=>`<div class="a fly" style="top:${top}px;animation-duration:${d}s;animation-delay:${del}s">${A[k]}</div>`).join('')
+ +'<div class="dol" id="dol"><svg viewBox="0 0 60 36"><path d="M4 22q20-20 46-10l6-6-1 9q4 3 4 6-26 4-55 1z" fill="#5B7D99"/><path d="M12 24q18 4 40-2" fill="#C9D8E4"/><path d="M28 12l6-9 3 9z" fill="#4A6A85"/><circle cx="48" cy="17" r="1.5" fill="#fff"/></svg></div>';
+function jumpDolphin(){const d=$('dol');d.classList.remove('jump');void d.offsetWidth;d.classList.add('jump')}
+setInterval(jumpDolphin,15000);
+
+render();
+}
+</script>
+</body>
+</html>
